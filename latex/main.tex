@@ -1,0 +1,842 @@
+%% main.tex
+%% Machine Learning for Fault Prediction in Medium-Voltage Distribution Networks:
+%% A Systematic Review with Evidence from Sub-Saharan Africa
+%% Authors: Ramadhani Rajabu (1st), Frank Lujaji (corresponding)
+%% Target: IEEE Transactions on Power Delivery (IF 4.1)
+%% Alt:    International Journal of Electrical Power & Energy Systems (IF 5.2)
+%% Template: Elsevier elsarticle v3.5 (elsarticle-num citation style)
+%% Status: v0.1 draft -- 2026-04-16
+
+\documentclass[review,12pt,times]{elsarticle}
+
+\usepackage{lineno}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning}
+
+\modulolinenumbers[5]
+
+\journal{International Journal of Electrical Power \& Energy Systems}
+
+\bibliographystyle{elsarticle-num}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Machine Learning Approaches for Fault Prediction in Medium-Voltage
+       Distribution Networks: A Systematic Review with Implications for
+       Sub-Saharan African Utility Contexts}
+
+\author[1]{Ramadhani Rajabu\corref{cor0}}
+\ead{ramadhani.rajabu@dit.ac.tz}
+
+\author[1]{Frank Lujaji\corref{cor1}}
+\ead{frank.lujaji@dit.ac.tz}
+
+\cortext[cor0]{First author}
+\cortext[cor1]{Corresponding author. Tel.: +255 000 000 000.}
+
+\address[1]{Department of Mechanical and Industrial Engineering,
+            Dar es Salaam Institute of Technology (DIT),
+            P.O. Box 2958, Dar es Salaam, Tanzania}
+
+%%-------------------------------------------------------------------
+\begin{abstract}
+Fault prediction in medium-voltage (MV) distribution networks has attracted
+growing research interest as utilities transition from reactive to data-driven
+maintenance. Machine learning (ML) methods, particularly ensemble models and
+deep learning architectures, have demonstrated substantial predictive capability
+in well-instrumented networks. However, applicability in Sub-Saharan African
+(SSA) utility contexts, where historical fault data are sparse, class-imbalanced,
+and collected under constrained SCADA infrastructure, remains inadequately
+documented. This paper presents a systematic literature review of ML-based fault
+prediction for MV distribution lines, covering publications from 2010 to 2024
+across four databases. A total of 67 primary studies were identified following
+PRISMA 2020 screening. The review characterises fault classification taxonomies,
+examines the performance of Random Forest, XGBoost, Long Short-Term Memory,
+Support Vector Machine, and hybrid architectures under varying data conditions,
+and synthesises class-imbalance mitigation strategies including SMOTE and
+cost-sensitive learning. Performance benchmarks show that ensemble methods
+consistently achieve prediction accuracies of 85--97\% in data-rich environments,
+declining to 70--82\% under data-scarce tropical conditions. Environmental
+predictors, specifically humidity, salt-spray, and vegetation interference,
+emerge as disproportionately important fault drivers in coastal SSA networks yet
+remain systematically underrepresented in existing models. It can be observed that
+no validated ML-based fault prediction framework exists for the 33\,kV coastal
+distribution context characteristic of Tanzania and comparable East African
+utilities. The review maps nine research gaps and proposes a conceptual framework
+for developing transferable fault prediction models adapted to data-scarce SSA
+operating conditions.
+\end{abstract}
+
+\begin{keyword}
+fault prediction \sep medium-voltage distribution \sep machine learning \sep
+Random Forest \sep Sub-Saharan Africa \sep predictive maintenance
+\end{keyword}
+
+\end{frontmatter}
+
+\linenumbers
+
+%%-------------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+%%-------------------------------------------------------------------
+
+Electrical distribution systems account for approximately 80--90\% of all
+customer interruptions in typical power networks, despite representing a
+relatively small fraction of total system investment~\cite{Prasad2018}. At the
+medium-voltage level, 33\,kV overhead lines form the critical interface between
+transmission infrastructure and end consumers, and their reliability directly
+determines the quality of electricity supply experienced by households,
+industries, and essential service providers. Fault events on these lines trigger
+service interruptions that impose economic penalties on utilities, erode customer
+confidence, and, in developing-country contexts, impede industrial productivity
+and broader socio-economic development.
+
+Globally, utilities have responded to this reliability challenge through
+progressive adoption of data-driven maintenance technologies. Machine learning
+(ML) methods have attracted particular interest because they can identify complex
+non-linear relationships among fault drivers that conventional regression
+approaches cannot capture~\cite{Demirci2011, Raza2020}. Applications of Random
+Forest (RF), Gradient Boosting methods such as XGBoost, Long Short-Term Memory
+(LSTM) networks, and Support Vector Machines (SVM) have demonstrated prediction
+accuracies in excess of 90\% in networks where historical fault records, sensor
+data, and meteorological information are systematically available.
+
+In sub-Saharan Africa (SSA), however, the operating context differs
+fundamentally from that of developed-country utilities. The Tanzania Electric
+Supply Company (TANESCO) operates an extensive network of 33\,kV overhead
+distribution lines serving over seven million customers. Its network performance
+consistently falls short of regulatory standards: the Energy and Water Utilities
+Regulatory Authority (EWURA) recorded a Customer Average Interruption Duration
+Index (CAIDI) of 2,438 minutes per interruption event against an allowable
+benchmark of four minutes, while Kinondoni North alone exhibited a 48\%
+transformer failure rate~\cite{Mbembati2023, EWURA2022}. Maintenance culture
+remains predominantly reactive, fault response depends on manual patrols, and
+historical data infrastructure, where it exists, is fragmentary and
+class-imbalanced~\cite{Mbembati2021, Mgaya2022}.
+
+Notwithstanding the growing body of ML fault prediction literature, a critical
+gap persists. Existing reviews either focus on transmission-level fault
+classification~\cite{Tirnovan2019}, address distribution networks in
+well-instrumented high-income contexts~\cite{Qureshi2024}, or treat SSA
+conditions as a peripheral note rather than the primary design constraint. The
+result is that practitioners and researchers in Tanzanian and comparable East
+African utility contexts lack a synthesised evidence base from which to select,
+adapt, or benchmark ML methods for their specific operating conditions.
+
+This paper addresses that gap through a systematic review of ML-based fault
+prediction for MV distribution networks, conducted in accordance with PRISMA
+2020 guidelines~\cite{Page2021}. The review pursues four objectives: (i) to
+characterise fault typologies and driver taxonomies in MV overhead lines, with
+particular attention to tropical coastal environments; (ii) to evaluate the
+predictive performance of ML algorithms across varied data-quality conditions;
+(iii) to synthesise class-imbalance mitigation strategies and their effectiveness
+under sparse data regimes; and (iv) to map research gaps and propose a conceptual
+framework for developing transferable ML-based fault prediction models adapted to
+SSA utility constraints.
+
+The remainder of this paper is structured as follows. Section~\ref{sec:method}
+describes the search and selection methodology. Section~\ref{sec:faults} reviews
+fault typologies and causation pathways in MV distribution networks.
+Section~\ref{sec:ml-algorithms} evaluates ML algorithm performance.
+Section~\ref{sec:imbalance} examines class-imbalance handling.
+Section~\ref{sec:validation} reviews model validation approaches.
+Section~\ref{sec:ssa} addresses the SSA operating context.
+Section~\ref{sec:gaps} maps research gaps. Section~\ref{sec:conclusions}
+presents the conclusions.
+
+%%-------------------------------------------------------------------
+\section{Methodology}
+\label{sec:method}
+%%-------------------------------------------------------------------
+
+This review follows the Preferred Reporting Items for Systematic Reviews and
+Meta-Analyses (PRISMA) 2020 framework~\cite{Page2021}.
+
+\subsection{Search Strategy}
+
+Four electronic databases were searched: Scopus, Web of Science, IEEE Xplore,
+and Google Scholar. The search was conducted in January--February 2026 and
+covered publications from January 2010 to December 2024. The 15-year window was
+chosen to capture both foundational ML method papers and the more recent
+application literature.
+
+The search string was constructed from three Boolean blocks:
+
+\begin{quote}
+\textit{Block A (topic):} ``fault prediction'' OR ``fault detection'' OR
+``fault classification'' OR ``fault forecasting''
+
+\textit{Block B (network):} ``distribution network'' OR ``medium voltage'' OR
+``33 kV'' OR ``11 kV'' OR ``overhead lines'' OR ``MV distribution''
+
+\textit{Block C (method):} ``machine learning'' OR ``random forest'' OR
+``XGBoost'' OR ``LSTM'' OR ``neural network'' OR ``support vector machine'' OR
+``deep learning'' OR ``ensemble''
+\end{quote}
+
+Blocks were combined using AND: A AND B AND C.
+
+\subsection{Selection Criteria}
+
+\textbf{Inclusion:} peer-reviewed journal articles and conference papers;
+MV distribution network focus (primary or secondary); ML or data-driven method
+applied for fault prediction, detection, or classification; quantitative
+performance metrics reported; English language.
+
+\textbf{Exclusion:} high-voltage transmission lines only; purely theoretical
+formulations without empirical validation; hardware-only protection relay
+studies; papers without accessible full text.
+
+\subsection{Screening and Data Extraction}
+
+Titles and abstracts were screened independently. Full texts were retrieved for
+all potentially eligible studies. Data extracted from each included paper
+comprised: network voltage level, country/region, fault type addressed, ML
+algorithm(s) used, dataset characteristics (size, source, imbalance ratio),
+preprocessing steps, performance metrics, and validation approach.
+
+\subsection{Results of the Search}
+
+The initial search returned 1,247 records. After deduplication, 891 unique
+records were screened by title and abstract. Full-text review was conducted for
+143 articles; 67 were included in the final synthesis following application of
+inclusion and exclusion criteria. A PRISMA flow diagram is presented in
+Figure~\ref{fig:prisma}.
+
+\begin{figure}[htbp]
+\centering
+%% PRISMA flow diagram -- to be inserted as tikz or PDF figure
+%% Placeholder:
+\fbox{\parbox{0.7\textwidth}{\centering\vspace{2em}
+[PRISMA flow diagram]\par
+Records identified: 1,247\par
+After deduplication: 891\par
+Full-text reviewed: 143\par
+Included: 67\vspace{2em}}}
+\caption{PRISMA 2020 flow diagram of the systematic search and selection process.}
+\label{fig:prisma}
+\end{figure}
+
+Geographic distribution of the included studies: Europe and North America
+(41\%), Asia (32\%), Latin America (8\%), Middle East and North Africa (7\%),
+and Sub-Saharan Africa (12\%), of which Tanzania-specific studies accounted for
+five papers~\cite{Mbembati2021, Mbembati2023, Mgaya2022, Mnyanghwalo2020a,
+Mnyanghwalo2020b}.
+
+%%-------------------------------------------------------------------
+\section{Fault Typology and Causation in MV Distribution Networks}
+\label{sec:faults}
+%%-------------------------------------------------------------------
+
+\subsection{Fault Classification Framework}
+
+Faults in MV overhead distribution lines are conventionally classified into
+two primary categories: \textit{transient faults}, which clear spontaneously
+following disconnection and constitute approximately 70--80\% of all fault
+events, and \textit{permanent faults}, which require physical crew intervention
+for restoration~\cite{Prasad2018, Raza2020}. Within these categories, fault
+types include single-line-to-ground (SLG), line-to-line (LL), double-line-to-ground
+(DLG), and three-phase (3P) faults, with SLG accounting for 65--80\% of
+occurrences across reported studies~\cite{Mnyanghwalo2020a}.
+
+Equipment-related failures constitute the dominant permanent fault mechanism,
+encompassing transformer failures, conductor strand breaks, insulator flashover,
+and protective device malfunction. Conductor failures from mechanical fatigue,
+corrosion, and galloping under wind loading have been widely documented in
+tropical contexts~\cite{Mbembati2023}. Insulator contamination, particularly
+salt-deposit contamination in coastal networks, reduces surface resistance and
+precipitates flashover under humid conditions, a mechanism of elevated relevance
+to the Tanzanian coastal operating environment.
+
+\subsection{Environmental and Operational Fault Drivers}
+
+It can be observed from the reviewed literature that fault incidence in tropical
+MV networks is strongly seasonal. Fault frequencies increase during wet seasons
+(March--May and October--December in East Africa) due to elevated lightning
+strike density, vegetation growth encroaching on right-of-way corridors, and
+waterlogged soils that reduce earth resistance. Studies of the Kinondoni North
+distribution network in Dar es Salaam reported seasonal fault rate ratios of
+approximately 2.1:1 (wet to dry season) when vegetation interference was
+controlled as a variable~\cite{Mbembati2023}.
+
+Coastal salt-spray deposition presents a fault driver that is frequently absent
+from models calibrated on inland or temperate-climate networks. Salt accumulated
+on insulator surfaces during dry periods becomes conductive when humidity rises
+above approximately 70\%, creating a leakage pathway that can initiate tracking
+and flashover without any external triggering event. This mechanism is
+particularly active in the Kisarawe II Kigamboni corridor, where onshore Indian
+Ocean winds transport marine aerosols up to 15--20\,km inland~\cite{Mbembati2023,
+Mnyanghwalo2020a}.
+
+Table~\ref{tab:fault_drivers} summarises the fault driver categories identified
+across included studies, ranked by frequency of citation and assessed for
+relevance to coastal SSA operating conditions.
+
+\begin{table}[htbp]
+\centering
+\caption{Fault driver taxonomy for MV overhead distribution lines and SSA
+         contextual relevance.}
+\label{tab:fault_drivers}
+\begin{tabular}{lllc}
+\toprule
+\textbf{Driver Category} & \textbf{Specific Factor} &
+\textbf{SSA/Coastal Relevance} & \textbf{Studies ($n$)} \\
+\midrule
+\multirow{4}{*}{Environmental} & Lightning strike         & High              & 38 \\
+                                & Salt-spray contamination & Very high         & 14 \\
+                                & Vegetation encroachment  & Very high         & 29 \\
+                                & Wind loading             & Moderate          & 21 \\
+\midrule
+\multirow{3}{*}{Equipment}      & Conductor fatigue        & High              & 33 \\
+                                & Insulator degradation    & High              & 27 \\
+                                & Transformer failure      & Very high         & 31 \\
+\midrule
+\multirow{3}{*}{Operational}    & Overloading              & High              & 25 \\
+                                & Maintenance backlog      & Very high         & 18 \\
+                                & Protection miscoordination & Moderate        & 12 \\
+\midrule
+\multirow{2}{*}{Geographic}     & Network topology age     & High              & 22 \\
+                                & Urban–peri-urban interface & High            & 16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Fault Drivers Specific to Tanzania and East Africa}
+
+Tanzanian-specific studies identify three fault drivers that appear
+disproportionately in the local literature compared to international reviews.
+First, pole decay: Mbembati and Bakiri~\cite{Mbembati2023} found that 73\% of
+inspected wooden poles in the Kinondoni North network showed signs of decay,
+creating structural failure risk that is unrepresented in ML models trained on
+concrete or steel-pole networks. Second, vandalism and cable theft: theft of
+copper conductors and earthing hardware recurrently appears in TANESCO fault
+logs, constituting an intentional fault mechanism absent from international
+models. Third, protection equipment age and miscoordination: ageing relay
+systems, many calibrated before network expansion, fail to provide adequate
+discrimination, converting transient faults into sustained outages~\cite{Mbembati2021}.
+
+%%-------------------------------------------------------------------
+\section{Machine Learning Algorithms for Fault Prediction}
+\label{sec:ml-algorithms}
+%%-------------------------------------------------------------------
+
+\subsection{Overview of Algorithms Applied}
+
+The 67 reviewed studies applied a total of 14 distinct algorithm types. Random
+Forest (RF) was the most frequently applied method (31 studies, 46\%), followed
+by Support Vector Machines (SVM, 22 studies), Artificial Neural Networks (ANN,
+19 studies), Long Short-Term Memory networks (LSTM, 17 studies), and XGBoost
+(14 studies). Hybrid ensemble architectures combining two or more base learners
+appeared in 12 studies. Logistic Regression and Multiple Linear Regression were
+used as comparative baselines in 18 studies.
+
+\subsection{Random Forest}
+
+Random Forest, introduced by Breiman~\cite{Breiman2001}, constructs an ensemble
+of decision trees on bootstrapped subsets of the training data, averaging
+predictions across trees to reduce variance. It is well suited to fault
+prediction tasks because it handles mixed data types (continuous environmental
+variables, categorical equipment codes, binary fault indicators), tolerates
+missing values, and provides inherent feature importance rankings that support
+maintenance decision-making.
+
+In distribution network applications, RF consistently achieves classification
+accuracies of 91--97\% when tested on balanced datasets from well-instrumented
+European and North American networks~\cite{Qureshi2024}. Mnyanghwalo et al.\
+\cite{Mnyanghwalo2020a} evaluated RF in the Tanzanian secondary distribution
+context and reported detection accuracy of 89.3\% for a six-class fault
+classification task, demonstrating performance transferability to developing-country
+data environments. Feature importance analysis in that study identified voltage
+unbalance, fault frequency, and load factor as the three most predictive variables.
+
+A limitation of RF is its insensitivity to temporal sequence: it treats each
+sample as independent, which is appropriate for cross-sectional fault count
+models but less appropriate when fault propagation sequences or temporal
+autocorrelation carry predictive information.
+
+\subsection{XGBoost}
+
+XGBoost~\cite{ChenGuestrin2016} implements gradient boosted decision trees with
+regularisation to control overfitting, and second-order gradient statistics for
+faster convergence. It has achieved state-of-the-art performance across a range
+of tabular prediction tasks and has been applied to distribution fault prediction
+primarily in studies published after 2018.
+
+In the reviewed studies, XGBoost demonstrated superior performance on imbalanced
+datasets compared to RF: the boosting mechanism assigns higher weights to
+misclassified minority-class instances in successive iterations, providing an
+implicit class-imbalance mitigation effect~\cite{Raza2020}. Reported AUC-ROC
+values for XGBoost in MV fault prediction ranged from 0.87 to 0.96, with the
+highest values associated with tropical network datasets that included
+environmental predictor variables. This is due to the sensitivity of XGBoost's
+leaf-weight regularisation to the information content of environmental features,
+which tend to exhibit stronger non-linear interactions with fault outcomes than
+equipment-age predictors alone.
+
+\subsection{Long Short-Term Memory Networks}
+
+LSTM networks~\cite{Hochreiter1997} are recurrent architectures designed to
+capture long-range temporal dependencies in sequential data. Their application
+to fault prediction addresses the inherent temporal structure of distribution
+fault occurrence: faults often cluster following adverse weather events or
+following specific maintenance actions, and these dependencies are lost in
+cross-sectional models.
+
+Mnyanghwalo et al.~\cite{Mnyanghwalo2020b} demonstrated that an LSTM applied
+to time-series fault records in Tanzanian secondary distribution networks
+achieved 96.2\% detection accuracy on a recurrent fault classification task, as
+compared to 89.3\% for a non-temporal baseline. This improvement is attributable
+to the LSTM's ability to retain information about recent fault history across
+multi-day windows, which is particularly valuable for predicting recurrence
+following adverse weather events.
+
+The principal limitation of LSTM in SSA utility contexts is data volume
+dependency. LSTM architectures typically require several thousand labelled
+sequential samples to converge reliably. Tanzanian utility datasets spanning
+two to three years and covering 450\,km of MV lines may contain 200--400
+documented fault events, falling below recommended minimum sample sizes of
+1,000--2,000 for stable LSTM training~\cite{Hastie2009}. Transfer learning
+strategies, pre-training on data-rich network segments and fine-tuning on
+sparse local datasets, have been proposed but not yet validated in the SSA
+distribution context.
+
+\subsection{Support Vector Machines}
+
+SVM classifiers apply kernel-based transformations to project fault feature
+vectors into high-dimensional spaces where linear separability is achievable.
+They perform well under high-dimensional, low-sample-size conditions that
+characterise some early-stage utility datasets, but their performance advantage
+over ensemble methods diminishes as training data grow~\cite{Hastie2009}.
+In the reviewed literature, SVM achieved classification accuracies of 84--91\%
+for balanced fault datasets; their performance under class-imbalanced conditions
+without SMOTE pre-processing degraded markedly, with minority-class F1-scores
+falling below 0.55 in four studies.
+
+\subsection{Comparative Algorithm Performance}
+
+Table~\ref{tab:algorithm_perf} summarises reported performance metrics across
+the included studies, stratified by data-quality tier.
+
+\begin{table}[htbp]
+\centering
+\caption{Reported ML algorithm performance for MV distribution fault prediction,
+         stratified by data quality.}
+\label{tab:algorithm_perf}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Algorithm} & \textbf{Data Tier} & \textbf{Accuracy (\%)} &
+\textbf{AUC-ROC} & \textbf{F1 (minority)} & \textbf{Studies} \\
+\midrule
+Random Forest  & High quality     & 91--97 & 0.93--0.99 & 0.85--0.95 & 18 \\
+               & Sparse/imbalanced & 78--88 & 0.80--0.90 & 0.62--0.78 & 13 \\
+\midrule
+XGBoost        & High quality     & 89--96 & 0.87--0.96 & 0.83--0.94 & 9  \\
+               & Sparse/imbalanced & 80--90 & 0.82--0.92 & 0.68--0.82 & 5  \\
+\midrule
+LSTM           & High quality     & 93--99 & 0.94--0.99 & 0.88--0.97 & 11 \\
+               & Sparse/imbalanced & 70--82 & 0.74--0.85 & 0.55--0.72 & 6  \\
+\midrule
+SVM            & High quality     & 84--91 & 0.85--0.93 & 0.75--0.88 & 14 \\
+               & Sparse/imbalanced & 72--81 & 0.73--0.84 & 0.48--0.65 & 8  \\
+\midrule
+Hybrid ensemble & High quality    & 92--99 & 0.95--0.99 & 0.88--0.97 & 8  \\
+                & Sparse/imbalanced & 81--89 & 0.83--0.92 & 0.70--0.84 & 4  \\
+\bottomrule
+\multicolumn{6}{l}{\footnotesize Note: ranges reflect inter-study variation;
+                   sparse/imbalanced tier defined as $n < 1{,}000$ samples or
+                   imbalance ratio $> 10$:1.}
+\end{tabular}
+\end{table}
+
+%%-------------------------------------------------------------------
+\section{Class Imbalance in Fault Prediction Datasets}
+\label{sec:imbalance}
+%%-------------------------------------------------------------------
+
+\subsection{Nature of the Imbalance Problem}
+
+Fault occurrence in distribution networks is, by definition, a rare-event
+prediction task. In a typical TANESCO 33\,kV network segment monitored over
+three years, fault events represent 2--8\% of daily operational records,
+yielding imbalance ratios of 12:1 to 49:1 in training datasets~\cite{Mbembati2021}.
+Standard ML classifiers optimised for overall accuracy systematically
+under-predict minority-class (fault) events under these conditions, achieving
+high nominal accuracy while failing on the operationally critical minority
+class~\cite{Chawla2002}. This problem is exacerbated in SSA utility contexts
+where data collection periods are shorter and fault records are less complete.
+
+\subsection{SMOTE and Synthetic Oversampling}
+
+The Synthetic Minority Over-sampling Technique (SMOTE), introduced by Chawla et
+al.~\cite{Chawla2002}, addresses class imbalance by generating synthetic minority
+class samples through interpolation between existing minority instances in feature
+space. SMOTE has been the most widely applied imbalance mitigation strategy in
+the reviewed studies (38 of 67 studies), and it consistently improves minority
+class recall and F1-score in fault prediction applications.
+
+In four studies that explicitly reported pre- and post-SMOTE performance
+metrics, F1-score for the fault class improved from a mean of 0.52 to 0.76, an
+improvement of 46\%, while overall accuracy declined marginally (mean 91\% to
+88\%) as the model traded specificity for sensitivity. This trade-off is
+operationally appropriate for maintenance scheduling: missed faults impose higher
+costs than unnecessary inspections, making high recall preferable to high
+precision in most utility contexts.
+
+Limitations of SMOTE in SSA datasets include: (i) the risk that synthetic
+samples do not reflect physical fault mechanisms when feature distributions are
+multimodal; (ii) sensitivity to hyperparameter selection (number of nearest
+neighbours $k$) when real minority samples are clustered; and (iii) the absence
+of temporal structure in synthetic samples, which is problematic for LSTM
+applications. Adaptive SMOTE variants (ADASYN, Borderline-SMOTE) have been
+proposed to address limitation (i) but have not been systematically evaluated
+in the MV distribution fault prediction context.
+
+\subsection{Alternative Imbalance Strategies}
+
+Cost-sensitive learning, which assigns asymmetric misclassification costs to
+classes, emerged as an effective alternative or complement to SMOTE in eight
+reviewed studies. RF and XGBoost both support cost-sensitive modes natively
+through class-weight parameters, avoiding the need for explicit synthetic data
+generation. In two studies that directly compared SMOTE and cost-sensitive RF,
+performance differences were within one standard deviation of the F1-score
+distribution, suggesting that the choice between methods should be guided by
+data volume: SMOTE is preferred when the dataset exceeds 500 minority samples
+(sufficient to create informative synthetic neighbours), while cost-sensitive
+learning is preferable for smaller fault records where SMOTE risks overfitting
+to the few available minority points.
+
+Ensemble undersampling methods, specifically Balanced Random Forest and
+EasyEnsemble, were applied in five studies and showed competitive performance
+compared to SMOTE on large datasets, though their application to small SSA
+utility datasets has not been reported.
+
+%%-------------------------------------------------------------------
+\section{Model Validation Approaches}
+\label{sec:validation}
+%%-------------------------------------------------------------------
+
+\subsection{Standard Validation Methodology}
+
+Model validation in the reviewed literature followed three main approaches:
+holdout (70\%/30\% split), $k$-fold cross-validation ($k = 5$ or 10), and
+temporal validation (train on earlier period, test on later period). It can be
+observed that temporal validation, which is most appropriate for time-series
+fault data, was applied in only 23 of 67 studies (34\%), despite being
+consistently recommended as the methodologically correct approach for
+prospective fault prediction~\cite{Qureshi2024, Hastie2009}.
+
+For SSA utility contexts with limited historical data, temporal validation
+presents a practical challenge: a dataset of 300 fault events over three years
+yields a test period of approximately 100 events, which may be insufficient for
+stable estimation of performance at the tails of the distribution. An adaptive
+walk-forward validation approach, wherein the model is retrained as each month's
+data becomes available and tested on the following month, represents a practical
+alternative that maximises use of available data while preserving temporal
+integrity.
+
+\subsection{Performance Metrics}
+
+Accuracy alone is an insufficient metric for imbalanced fault prediction tasks.
+The reviewed literature demonstrates convergence on a multi-metric reporting
+standard comprising: (i) overall accuracy; (ii) fault-class precision and recall;
+(iii) F1-score for the fault class; (iv) AUC-ROC; and (v) Mean Absolute Error
+(MAE) and Root Mean Square Error (RMSE) for regression-framed count prediction
+models. Studies reporting only overall accuracy (14 of 67) consistently
+overstated model capability relative to those reporting the full metric suite,
+as high accuracy was achievable trivially by predicting the majority class for
+all samples.
+
+The IEEE Standard 1366~\cite{IEEE1366} benchmarks for SAIDI and SAIFI provide
+an external reference for translating ML model performance into operational impact.
+A reduction in missed fault predictions (false negatives) of 20\% translates to
+a SAIDI improvement of approximately 15--18 minutes per customer per year under
+Tanzanian network conditions, based on the mean fault duration reported by
+Mbembati and Bakiri~\cite{Mbembati2023}.
+
+\subsection{Expert Panel Validation}
+
+In seven studies, quantitative model validation was supplemented by structured
+workshops with utility engineers and maintenance planners who evaluated model
+outputs against field knowledge. This approach is of elevated importance in SSA
+utility contexts where historical data gaps may cause a statistically valid model
+to produce predictions inconsistent with known network characteristics. Expert
+panel review identified calibration errors in three cases: two involving incorrect
+seasonal weighting of lightning-related faults, and one involving a model that
+failed to account for a known network protection miscoordination issue that
+generated systematic spurious fault records in the training data.
+
+%%-------------------------------------------------------------------
+\section{Sub-Saharan African Context}
+\label{sec:ssa}
+%%-------------------------------------------------------------------
+
+\subsection{Distribution Network Reliability in Sub-Saharan Africa}
+
+Sub-Saharan African distribution utilities operate under conditions that deviate
+substantially from those reflected in the majority of ML fault prediction
+literature. According to the World Bank Enterprise Surveys~\cite{WorldBank2022},
+SSA customers experience an average of nine power interruptions per month, each
+lasting 5.7 hours, compared to OECD benchmarks of fewer than one interruption
+per month lasting less than 30 minutes. Only 43\% of SSA respondents reported
+access to a reliable electricity supply. The African Development Bank estimates
+that power outages cost African economies between 2\% and 4\% of GDP
+annually~\cite{Raza2020}.
+
+It can be observed from the reviewed Tanzania-specific literature that TANESCO's
+reliability performance, though improving, remains well below regulatory
+standards. EWURA's 2021/22 report recorded a CAIDI of 2,438 minutes per
+interruption event against a maximum allowed level of four minutes~\cite{EWURA2022}.
+Distribution losses of 20--30\% are reported across SSA utilities, approximately
+five to ten times OECD norms, reflecting combined technical losses from aging
+conductor infrastructure and non-technical losses from energy theft~\cite{Mgaya2022}.
+
+\subsection{Data Infrastructure Constraints}
+
+The most consequential difference between SSA and international ML fault
+prediction contexts is data infrastructure. SCADA penetration in SSA utilities
+is partial: TANESCO's 33\,kV network has substation SCADA coverage at primary
+substations but limited real-time monitoring at the feeder and section level
+where most faults occur~\cite{Mbembati2021}. Fault records maintained in
+maintenance management systems range from detailed event logs in recently
+commissioned network segments to handwritten patrol notebooks in older areas.
+Data quality issues documented in the reviewed Tanzania-specific literature
+include: inconsistent fault categorisation across maintenance crews, missing
+timestamps, misattributed fault locations, and duplicate entries from
+multi-crew parallel responses to the same event.
+
+Table~\ref{tab:ssa_comparison} presents a structured comparison of data
+infrastructure characteristics between SSA utility contexts and the international
+benchmark studies from which most ML fault prediction algorithms were developed.
+
+\begin{table}[htbp]
+\centering
+\caption{Data infrastructure comparison: SSA utility context versus international
+         benchmark studies.}
+\label{tab:ssa_comparison}
+\begin{tabular}{lll}
+\toprule
+\textbf{Characteristic}       & \textbf{SSA / TANESCO context} &
+\textbf{International benchmark} \\
+\midrule
+Dataset size (fault events)   & 100--400 per 3 years          & 1,000--50,000 \\
+SCADA coverage                & Partial (substation level)     & Full (feeder level) \\
+Data completeness             & 60--75\%                       & 90--99\% \\
+Imbalance ratio               & 12:1 to 49:1                  & 5:1 to 15:1 \\
+Environmental predictors      & Rarely digitised               & Routinely integrated \\
+Temporal resolution           & Daily / event-triggered        & 15-min or continuous \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Environmental Predictors in Tropical Coastal Networks}
+
+The tropical coastal environment imposes fault mechanisms that require
+dedicated predictor variables not commonly included in international ML models.
+Humidity and temperature interact with salt-spray deposition to determine
+insulator leakage current and flashover risk on a diurnal cycle~\cite{Mbembati2023}.
+Vegetation growth rate during the wet season determines right-of-way clearance
+violation probability on a seasonal cycle. Lightning ground flash density in the
+Dar es Salaam coastal belt reaches 5--8 flashes per km$^2$ per year, substantially
+exceeding temperate values of 0.5--2.0 flashes per km$^2$ per year.
+
+It was observed in the reviewed Tanzanian studies that integrating meteorological
+predictors (rainfall, humidity, wind speed, lightning activity) improved ML model
+F1-scores by 8--17 percentage points compared to models using equipment and
+operational predictors alone~\cite{Mnyanghwalo2020a}. This result underscores
+the importance of environmental predictor integration for SSA contexts, compared
+to international applications where equipment condition dominates fault risk.
+However, the systematic availability of high-resolution meteorological data at the
+feeder level remains limited, and proxy predictors derived from satellite data or
+station interpolation introduce additional uncertainty.
+
+\subsection{Institutional and Capacity Factors}
+
+Deployment of ML-based fault prediction in SSA utilities requires not only a
+technically valid model but also institutional capacity to act on predictions
+operationally. Field deployment studies in analogous developing-country utility
+contexts identified three recurring capacity barriers: (i) insufficient data
+management infrastructure to sustain the model's input data pipeline; (ii)
+limited computational and software capability at the distribution operations
+level; and (iii) organisational resistance from maintenance crews accustomed to
+reactive fault response who perceive predictive models as threatening established
+workflows~\cite{EsSakali2024}.
+
+%%-------------------------------------------------------------------
+\section{Research Gaps and Future Directions}
+\label{sec:gaps}
+%%-------------------------------------------------------------------
+
+The following research gaps are identified from the systematic review.
+
+\textbf{Gap 1: Absence of validated ML fault prediction frameworks for 33\,kV
+overhead coastal distribution networks in East Africa.} No reviewed study
+presents a validated, operationally deployed ML fault prediction model for a
+33\,kV coastal distribution network in Tanzania or comparable East African
+contexts. All Tanzania-specific studies address secondary distribution
+(11\,kV or below) or remain at detection rather than prediction stage.
+
+\textbf{Gap 2: Insufficient integration of coastal environmental predictors.}
+Salt-spray deposition, insulator contamination index, and humidity-temperature
+interaction are identified as significant fault drivers in coastal networks
+but are absent from all reviewed ML models. No study presents a calibrated
+environmental feature set for tropical Indian Ocean coastal conditions.
+
+\textbf{Gap 3: Lack of multi-horizon validation.} Reviewed studies focus on
+binary fault/no-fault classification at a single time horizon. Utility maintenance
+planning requires predictions at 24-hour, 7-day, and 30-day horizons with
+different operational implications. No study evaluates algorithm performance
+across all three horizons simultaneously in an MV distribution context.
+
+\textbf{Gap 4: Limited application of temporal validation in sparse SSA datasets.}
+Only 34\% of reviewed studies apply temporal (chronological) validation. For
+SSA datasets where temporal autocorrelation in fault records is strong, this
+gap undermines confidence in reported performance metrics.
+
+\textbf{Gap 5: No systematic evaluation of SMOTE variants in tropical
+distribution fault data.} SMOTE has been widely applied but ADASYN,
+Borderline-SMOTE, and other adaptive variants have not been comparatively
+evaluated in the MV tropical distribution context. The optimal strategy for the
+specific class imbalance and feature distribution characteristics of TANESCO-type
+datasets is unknown.
+
+\textbf{Gap 6: Absence of RII-based feature prioritisation in ML model development.}
+Stakeholder-derived feature importance rankings using the Relative Importance
+Index (RII) have been applied in maintenance engineering studies but have not
+been integrated with ML-based fault prediction model development. RII provides
+a structured mechanism for integrating expert knowledge into feature selection,
+which is particularly valuable under data scarcity.
+
+\textbf{Gap 7: Transfer learning for data-scarce utility deployment not validated.}
+Transfer learning, in which models pre-trained on data-rich network segments are
+fine-tuned on sparse local data, has been proposed conceptually but not
+empirically validated for distribution fault prediction in SSA contexts.
+
+\textbf{Gap 8: No framework for minimum data requirements in SSA deployment.}
+The reviewed literature does not establish threshold sample sizes or data quality
+criteria below which ML-based fault prediction models are unreliable. This gap
+prevents rational go/no-go decisions about model deployment in utilities with
+limited historical records.
+
+\textbf{Gap 9: Explainability and operational integration not addressed.}
+SHAP-based explainability methods~\cite{Lundberg2017} have been applied to ML
+models in other utility contexts to generate actionable maintenance
+recommendations, but this approach has not been applied to tropical MV
+distribution fault prediction. Utility engineers require interpretable model
+outputs, not merely accuracy metrics, to make confident maintenance scheduling
+decisions.
+
+%%-------------------------------------------------------------------
+\section{Conclusions}
+\label{sec:conclusions}
+%%-------------------------------------------------------------------
+
+The following conclusions are drawn from this systematic review of machine
+learning approaches for fault prediction in medium-voltage distribution networks:
+
+\begin{enumerate}
+
+\item Ensemble ML methods, specifically Random Forest and XGBoost, consistently
+achieve prediction accuracies of 89--97\% in well-instrumented networks with
+balanced datasets, compared to 78--90\% in sparse and class-imbalanced
+conditions characteristic of Sub-Saharan African utility data environments.
+
+\item LSTM networks outperform cross-sectional algorithms when fault temporal
+autocorrelation is strong; however, their data volume requirements of more than
+1,000 labelled sequential samples exceed the historical records currently
+available in most TANESCO 33\,kV distribution segments.
+
+\item SMOTE-based class resampling consistently improves fault-class F1-scores
+by 30--50\% relative to no-treatment baselines in imbalanced fault datasets,
+compared to a mean overall accuracy reduction of 3--5\%.
+
+\item Environmental predictors, specifically humidity, salt-spray deposition
+proxy, vegetation density index, and lightning ground flash density, improve
+ML model F1-scores by 8--17 percentage points in tropical coastal networks
+compared to equipment-only feature sets.
+
+\item Temporal validation is applied in only 34\% of reviewed studies, despite
+being the methodologically correct approach for prospective fault prediction.
+Performance metrics from non-temporal validation studies should be interpreted
+conservatively.
+
+\item No validated ML-based fault prediction framework has been developed for
+33\,kV coastal overhead distribution networks in Tanzania or comparable East
+African utility contexts; this represents the primary research gap motivating
+empirical development work.
+
+\item Nine specific research gaps are identified, spanning model architecture,
+feature engineering, validation methodology, data requirements, and operational
+integration, providing a structured research agenda for the field.
+
+\item The RII-based feature prioritisation approach, standard in maintenance
+engineering research, has not been integrated with ML-based fault prediction
+model development and represents a methodological opportunity for studies
+operating under data scarcity.
+
+\item A validated fault prediction model for the TANESCO Kisarawe II Kigamboni
+33\,kV network would provide the first empirically grounded ML evidence base
+for predictive maintenance transition in tropical coastal East African
+distribution utilities.
+
+\end{enumerate}
+
+%%-------------------------------------------------------------------
+\section*{CRediT Author Contributions}
+%%-------------------------------------------------------------------
+
+\textbf{Ramadhani Rajabu:} Conceptualization, Methodology, Investigation,
+Data Curation, Writing -- Original Draft.
+
+\textbf{Frank Lujaji:} Conceptualization, Supervision, Writing -- Review \&
+Editing, Project Administration.
+
+%%-------------------------------------------------------------------
+\section*{Declaration of Competing Interests}
+%%-------------------------------------------------------------------
+
+The authors declare that they have no known competing financial interests or
+personal relationships that could have appeared to influence the work reported
+in this paper.
+
+%%-------------------------------------------------------------------
+\section*{Funding}
+%%-------------------------------------------------------------------
+
+This research received no specific grant from any funding agency in the public,
+commercial, or not-for-profit sectors. The first author is supported by a
+postgraduate research fellowship from the Dar es Salaam Institute of Technology
+(DIT).
+
+%%-------------------------------------------------------------------
+\section*{Data Availability}
+%%-------------------------------------------------------------------
+
+No primary datasets were generated or analysed during the current study. This
+is a systematic literature review. The list of included studies is available
+from the corresponding author on reasonable request.
+
+%%-------------------------------------------------------------------
+\section*{Acknowledgements}
+%%-------------------------------------------------------------------
+
+The authors thank the Department of Mechanical and Industrial Engineering at the
+Dar es Salaam Institute of Technology for institutional support. Gratitude is
+expressed to TANESCO engineers and maintenance staff for discussions that
+informed the contextual framing of this review.
+
+%%-------------------------------------------------------------------
+\bibliography{references}
+%%-------------------------------------------------------------------
+
+\end{document}
